@@ -1,50 +1,70 @@
 # Geospatial Land-Use Change Simulation (TGLCC)
 
-Research code for downscaling global land-use change scenarios to Taiwan and exploring future spatial land-cover transitions.
-
-## Overview
-
-TGLCC (Taiwan / Global Land-Cover Change) combines Land-Use Harmonization 2 (LUH2) scenario data with higher-resolution classified land-cover maps. The research notebooks explore the relationship between coarse-scale transition information and local spatial allocation.
+Research-oriented geospatial computing utilities derived from historical Taiwan / Global Land-Cover Change analysis using LUH2 scenarios and classified land-cover maps.
 
 ## Technical highlights
 
-- NetCDF and multidimensional array processing with Xarray and NumPy.
-- Spatial mapping between approximately 25 km scenario grids and 500 m classified grids.
-- Land-use state and transition data processing across SSP scenarios.
-- Neighborhood-based land-use suitability calculations using a 3 × 3 window.
-- Seven-class land-cover representation and experimental future land-use allocation.
-- Research visualization with Matplotlib.
-
-## Workflow
+- Seven-to-four-class land-cover reclassification.
+- Vectorized 3x3 neighborhood prevalence with explicit boundary and missing-data policies.
+- Weighted aggregation of historical suitability layers.
+- Coarse-to-fine spatial membership and grouped class counts.
+- Deterministic experimental transition allocation with explicit quotas and shortfall reporting.
+- Synthetic visualization, numerical tests and a reproducible performance harness.
 
 ```mermaid
 flowchart TD
- A[LUH2 scenario states and transitions] --> C[Coarse-to-fine spatial mapping]
- B[High-resolution land-cover maps] --> C
- B --> D[Neighborhood suitability]
- C --> E[Experimental land-use allocation]
- D --> E
- E --> F[Future land-cover analysis]
+ A[Classified land-cover snapshots] --> B[Reclassification and neighborhood scores]
+ B --> C[Weighted suitability]
+ D[Fine and coarse coordinates] --> E[Spatial membership and class counts]
+ C --> F[Experimental quota allocation]
+ G[Explicit transition quotas] --> F
+ F --> H[Scenario raster and unmet demand]
+ E --> I[Spatial summary]
 ```
 
-## Repository structure
+## Quick start
+
+Python 3.10 or later:
+
+```bash
+python -m pip install -e ".[test]"
+python -m pytest
+python examples/demo.py
+python benchmarks/compare.py
+```
+
+The demonstration writes demo_output/scenario.png and allocation.json using synthetic data, not a Taiwan forecast.
+
+```python
+from tglcc_modern import neighborhood_suitability, allocate_transitions
+
+raster = [[1, 1, 2], [1, 8, 2]]
+scores = neighborhood_suitability(raster, [1, 2, 8])
+result = allocate_transitions(raster, scores, [1, 2, 8], {(1, 8): 1})
+print(result.raster, result.unfulfilled)
+```
+
+## Repository layout
 
 | Path | Purpose |
 | --- | --- |
-| [WP1/](WP1/) | Historical land-cover and LUH2 scenario inputs |
-| [WP2/](WP2/) | Experimental notebooks for future land-use and potential change maps |
-| [functions/PLC.py](functions/PLC.py) | Neighborhood-based potential land-use change calculation |
-| [functions/LU_info.py](functions/LU_info.py) | Land-use information helper |
+| [src/tglcc_modern/](src/tglcc_modern/) | Modern raster, spatial and allocation modules |
+| [tests/](tests/) | Synthetic numerical and boundary validation |
+| [examples/demo.py](examples/demo.py) | Synthetic scenario visualization |
+| [benchmarks/compare.py](benchmarks/compare.py) | Reference-loop comparison |
+| [WP1/](WP1/) | Historical research data |
+| [WP2/](WP2/) | Original research notebooks |
+| [functions/](functions/) | Original land-use functions |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Design and behavior changes |
+| [docs/ALGORITHMS.md](docs/ALGORITHMS.md) | Numerical definitions |
+| [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) | Data permissions and reproducibility |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Benchmark methodology |
 
-## Reproduction and limitations
+## Historical and modern implementations
 
-The notebooks use Python, NumPy, Xarray, Matplotlib and PyShp. Some required inputs are referenced through historical absolute paths and are not included. Inspect notebook inputs and obtain authorized datasets before attempting reproduction.
+The original research files are retained unchanged. The 2026 package modernizes selected reusable algorithms and introduces an experimental single-step allocator; it does not reproduce the complete multi-year LUH2 scenario workflow. The historical boundary wrap, fixed dimensions and inconsistent weight denominators are not reproduced. Coordinate alignment, physical area conversion, scientific calibration and real-data validation remain outside the synthetic demonstration.
 
-This is a historical research prototype, not an operational forecasting service. The neighborhood implementation requires explicit boundary tests because negative NumPy indices can wrap to the opposite edge. Fixed dimensions, missing-value handling and spatial alignment also require validation. No current accuracy or performance benchmark is claimed.
-
-## Data and attribution
-
-LUH2 information: [Land-Use Harmonization](https://luh.umd.edu/). Check the provenance, terms and institutional permissions of each included or external dataset before reuse. No new license is granted by this README.
+GitHub Actions is configured to run tests, demo and benchmark. No measured speedup or forecast accuracy is claimed without verification.
 
 ## Author
 
